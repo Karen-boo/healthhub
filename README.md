@@ -78,3 +78,4 @@ Security Measures Implemented
 
 Known Limitations or Tradeoffs
     In-Memory Registry: The Mock Registry uses a JSON-based seed file (20 patients) rather than a persistent database to simplify the "one-command" setup requirement.# healthhub
+# healthhub
