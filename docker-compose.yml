@@ -1,0 +1,49 @@
+services:
+  database:
+    image: mariadb:10.6
+    container_name: healthhub_db
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: root_password
+      MYSQL_DATABASE: ${DB_NAME}
+      MYSQL_USER: ${DB_USER}
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+    ports:
+      - "3307:3306"
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-proot_password"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  registry:
+    build: ./mock-registry
+    container_name: healthhub_registry
+    ports:
+      - "8001:8001"
+    env_file: .env
+
+  backend:
+    command: sh -c "python -m app.seed && uvicorn app.main:app --host 0.0.0.0 --port 8000"
+    build: ./backend
+    container_name: healthhub_backend
+    ports:
+      - "8000:8000"
+    env_file: .env
+    depends_on:
+      database:
+        condition: service_healthy
+    restart: on-failure
+
+  frontend:
+    build: ./frontend
+    container_name: healthhub_frontend
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    environment:
+      - VITE_API_URL=http://localhost:8000
+    depends_on:
+      - backend
