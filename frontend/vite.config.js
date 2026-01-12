@@ -4,13 +4,11 @@ import react from '@vitejs/plugin-react'
 export default defineConfig({
   plugins: [react()],
   server: {
-    host: true, // Listen on all local IPs
+    host: '0.0.0.0', // This is crucial for Docker!
     port: 5173,
+    strictPort: true,
     watch: {
-      usePolling: true, // Helps Docker detect file changes
-    },
-    hmr: {
-      clientPort: 5173, // Forces the browser to use the correct port for updates
+      usePolling: true,
     },
   },
 })
