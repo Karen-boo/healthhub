@@ -1,50 +1,36 @@
-from sqlalchemy import Column, Integer, String, ForeignKey, DateTime, Boolean, Text
-from sqlalchemy.orm import relationship
+from sqlalchemy import Column, Integer, String, Text, DateTime, ForeignKey, Boolean
+from sqlalchemy.sql import func
 from database import Base
-import datetime
 
-# 1. USER TABLE FIRST (Parent)
 class User(Base):
     __tablename__ = "users"
     id = Column(Integer, primary_key=True, index=True)
-    email = Column(String(100), unique=True, index=True)
-    role = Column(String(20)) 
-    password_hash = Column(String(255))
-    
-    patient_profile = relationship("PatientProfile", back_populates="user", uselist=False)
-    audit_logs = relationship("AuditLog", back_populates="user")
+    email = Column(String(255), unique=True, index=True)
+    hashed_password = Column(String(255))
+    full_name = Column(String(255))
+    role = Column(String(50)) # patient, doctor, admin
 
-# 2. PATIENT PROFILE (References User)
 class PatientProfile(Base):
-    __tablename__ = "patients"
+    __tablename__ = "patient_profiles"
     id = Column(Integer, primary_key=True, index=True)
-    user_id = Column(Integer, ForeignKey("users.id")) # Ensure this is 'users.id'
-    national_id = Column(String(20), unique=True, index=True)
-    full_name = Column(String(100))
-    clinical_records = Column(Text) 
-    
-    user = relationship("User", back_populates="patient_profile")
-    consents = relationship("Consent", back_populates="patient")
+    user_id = Column(Integer, ForeignKey("users.id"))
+    national_id = Column(String(50), unique=True, index=True)
+    full_name = Column(String(255))
+    phone = Column(String(20))
+    clinical_records = Column(Text)
 
-# 3. CONSENT (References Patient and User)
 class Consent(Base):
     __tablename__ = "consents"
     id = Column(Integer, primary_key=True, index=True)
-    patient_id = Column(Integer, ForeignKey("patients.id"))
+    patient_id = Column(Integer, ForeignKey("patient_profiles.id"))
     staff_id = Column(Integer, ForeignKey("users.id"))
-    access_type = Column(String(20)) 
+    access_type = Column(String(50)) # e.g., "view"
     is_active = Column(Boolean, default=True)
-    created_at = Column(DateTime, default=datetime.datetime.utcnow)
 
-    patient = relationship("PatientProfile", back_populates="consents")
-
-# 4. AUDIT LOG (References User)
 class AuditLog(Base):
     __tablename__ = "audit_logs"
     id = Column(Integer, primary_key=True, index=True)
-    user_id = Column(Integer, ForeignKey("users.id"))
+    user_id = Column(Integer)
     action = Column(String(255))
-    resource_accessed = Column(String(100))
-    timestamp = Column(DateTime, default=datetime.datetime.utcnow)
-
-    user = relationship("User", back_populates="audit_logs")
+    resource_accessed = Column(String(255))
+    timestamp = Column(DateTime, server_default=func.now())

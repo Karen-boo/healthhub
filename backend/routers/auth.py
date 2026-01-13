@@ -5,15 +5,23 @@ import models
 
 router = APIRouter(prefix="/auth", tags=["Auth"])
 
-def get_current_user(token: str = "mock_token"):
-    """
-    Mock dependency to satisfy the import in other routes.
-    In a real app, this would decode a JWT.
-    """
-    if not token or "mock_token" not in token:
-        raise HTTPException(status_code=401, detail="Not authenticated")
-    return {"user": "samuel", "role": "patient"} # Return a mock user object
+# routers/auth.py
 
+def get_current_user(token: str = Depends(oauth2_scheme), db: Session = Depends(get_db)):
+    payload = decode_token(token) # Your JWT decode logic
+    email = payload.get("sub")
+    user = db.query(models.User).filter(models.User.email == email).first()
+    
+    if not user:
+        raise HTTPException(status_code=401, detail="Invalid user")
+    
+    # Return a dictionary so current_user["id"] works
+    return {
+        "id": user.id,
+        "email": user.email,
+        "role": user.role
+    }
+    
 @router.post("/login")
 def login(username: str = Form(...), password: str = Form(...), db: Session = Depends(get_db)):
     # Precise credentials for the assessment

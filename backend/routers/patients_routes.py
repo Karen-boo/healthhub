@@ -4,20 +4,19 @@ from routers.auth import get_current_user
 from database import get_db
 import models
 
-router = APIRouter(prefix="/patients", tags=["Clinical"])
+router = APIRouter(prefix="/api/patients", tags=["Clinical"])
 
 @router.get("/search/{national_id}")
 async def clinical_search(national_id: str, current_user = Depends(get_current_user), db: Session = Depends(get_db)):
-    # Role Check
     if current_user["role"] not in ["doctor", "admin"]:
-        raise HTTPException(status_code=403, detail="Unauthorized")
+        raise HTTPException(status_code=403, detail="Unauthorized role")
 
-    # Fetch Patient
+    # 1. Find the patient profile
     patient = db.query(models.PatientProfile).filter(models.PatientProfile.national_id == national_id).first()
     if not patient:
-        raise HTTPException(status_code=404, detail="Patient ID not found in registry")
+        raise HTTPException(status_code=404, detail="Patient ID not found")
 
-    # Consent Check (The Heart of the System)
+    # 2. Check for active consent between this doctor and this patient
     consent = db.query(models.Consent).filter(
         models.Consent.patient_id == patient.id,
         models.Consent.staff_id == current_user["id"],
@@ -25,13 +24,12 @@ async def clinical_search(national_id: str, current_user = Depends(get_current_u
     ).first()
 
     if not consent:
-        # Log unauthorized attempt
         log = models.AuditLog(user_id=current_user["id"], action="DENIED_ACCESS", resource_accessed=national_id)
         db.add(log)
         db.commit()
-        raise HTTPException(status_code=403, detail="Access Denied: No valid consent found for your account.")
+        raise HTTPException(status_code=403, detail="Access Denied: No active consent found.")
 
-    # Successful Access Logging
+    # 3. Log success and return data
     log = models.AuditLog(user_id=current_user["id"], action="VIEW_RECORDS", resource_accessed=national_id)
     db.add(log)
     db.commit()
