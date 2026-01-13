@@ -40,7 +40,7 @@ def on_startup():
 
 # 6. Include Routers
 app.include_router(auth.router)
-app.include_router(patients_routes.router, prefix="/api/patients", tags=["Patients"])
+app.include_router(patients_routes.router)
 app.include_router(consent_routes.router)
 app.include_router(admin_routes.router)
 

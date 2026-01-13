@@ -10,4 +10,6 @@ python-multipart
 httpx
 reportlab
 python-jose[cryptography]
+PyJWT==2.8.0
+cryptography==42.0.5
 pydantic[email]
