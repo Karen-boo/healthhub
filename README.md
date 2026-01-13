@@ -32,11 +32,19 @@ Prerequisites
 
 Installation & Setup
  Cloned the Repository
+ git clone <https://github.com/Karen-boo/healthhub>
                     
  Environment Configuration: Created the rest of the folders and files.
 
 How to Run with Docker (One Command)
     To start the entire ecosystem (Frontend, Backend, Database, and Registry) simultaneously: docker-compose up --build
+    Access the Application:
+
+        Frontend: http://localhost:5173
+
+        Backend API: http://localhost:8000
+
+        API Documentation: http://localhost:8000/docs
 
 Default Test Credentials
    Patient Account: Samuel Mwangi
@@ -76,6 +84,20 @@ Security Measures Implemented
 
     Registry API Secret: The Registry service requires a specific header token for data exchange.
 
+Manual Testing Scenarios
+      1. Clinical Search (Consent Required)
+        Login as Doctor.
+        Search for Patient ID: 12345601.
+        System displays clinical records (Consent is pre-seeded as Active).
+
+      2. Access Denied
+         Try searching for a Patient ID that hasn't granted consent.
+         The system will return a 403 Forbidden error.
+
+      3. Compliance Audit
+         Login as Admin (karen@admin.com).
+         Navigate to the Audit Trail dashboard.
+         Observe the logs showing the Doctor's previous search actions.
+
 Known Limitations or Tradeoffs
-    In-Memory Registry: The Mock Registry uses a JSON-based seed file (20 patients) rather than a persistent database to simplify the "one-command" setup requirement.# healthhub
-# healthhub
+    In-Memory Registry: The Mock Registry uses a JSON-based seed file (20 patients) rather than a persistent database to simplify the "one-command" setup requirement.
