@@ -2,6 +2,7 @@ from sqlalchemy.orm import Session
 from passlib.context import CryptContext
 import models
 
+# Password hashing context
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 def seed_database(db: Session):
@@ -10,13 +11,15 @@ def seed_database(db: Session):
         print("Database already seeded. Skipping...")
         return
 
+    print("Seeding database with initial users and data...")
+
     # --- CREATE USERS WITH DISTINCT ROLES ---
     
     # Patient User
     samuel_user = models.User(
         email="samuel@patient.com",
         hashed_password=pwd_context.hash("password123"),
-        role="patient", # Strictly for viewing their own dashboard
+        role="patient",
         full_name="Samuel Mwangi"
     )
 
@@ -24,16 +27,16 @@ def seed_database(db: Session):
     doctor_user = models.User(
         email="doctor@hospital.com",
         hashed_password=pwd_context.hash("password123"),
-        role="doctor", # Authorized to search patients IF consent exists
+        role="doctor",
         full_name="Dr. James Hassan"
     )
 
-    # Admin User
+    # Admin User (Using the credentials you've been testing with)
     admin_user = models.User(
-        email="admin@healthhub.com",
+        email="karen@admin.com", 
         hashed_password=pwd_context.hash("password123"),
-        role="admin", # Authorized to view logs and manage system
-        full_name="System Administrator"
+        role="admin",
+        full_name="Karen Mia (System Admin)"
     )
 
     db.add(samuel_user)

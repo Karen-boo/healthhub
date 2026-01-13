@@ -12,4 +12,5 @@ reportlab
 python-jose[cryptography]
 PyJWT==2.8.0
 cryptography==42.0.5
+passlib[bcrypt]==1.7.4
 pydantic[email]
