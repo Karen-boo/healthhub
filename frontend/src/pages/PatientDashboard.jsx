@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { ShieldCheck, Trash2, Clock, CheckCircle } from 'lucide-react';
-import api from '../services/api'; 
+import api from '../api';
 
 export default function PatientDashboard() {
   const [consents, setConsents] = useState([]);

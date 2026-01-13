@@ -1,73 +1,72 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { Activity, LogOut } from 'lucide-react';
 
-// --- Mock Components (Replace these with your actual files later) ---
-const Sidebar = ({ role }) => (
-  <div className="w-64 bg-slate-800 p-5">
-    <h2 className="text-xl font-bold mb-5">HealthHub</h2>
-    <p className="text-sm text-slate-400">Role: {role}</p>
-  </div>
-);
+// Import Pages
+import Login from './pages/Login';
+import PatientDashboard from './pages/PatientDashboard';
+import WorkerDashboard from './pages/WorkerDashboard';
+import AdminDashboard from './pages/AdminDashboard';
 
-const PatientView = ({ user }) => <div><h1 className="text-2xl">My Medical Records</h1><p>Welcome, {user.email}</p></div>;
-const DoctorView = ({ user }) => <div><h1 className="text-2xl">Patient Clinical Search</h1><p>Search by National ID...</p></div>;
-const AdminView = ({ user }) => <div><h1 className="text-2xl">System Administration</h1><p>Manage Logs & Users</p></div>;
-const NotificationSystem = () => <div className="fixed bottom-5 right-5 bg-blue-600 p-3 rounded">No new requests</div>;
-
-// --- Login Component ---
-const Login = ({ onLogin }) => {
-  const [email, setEmail] = useState('');
-  const [pass, setPass] = useState('');
-
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    // Simple logic to match your backend seeder roles
-    let role = 'patient';
-    if (email.includes('doctor')) role = 'doctor';
-    if (email.includes('admin')) role = 'admin';
-    onLogin({ email, role });
-  };
-
-  return (
-    <div className="flex items-center justify-center h-screen bg-slate-900">
-      <form onSubmit={handleSubmit} className="bg-slate-800 p-8 rounded shadow-lg">
-        <h2 className="text-white text-2xl mb-5">HealthHub Login</h2>
-        <input 
-          className="block w-full mb-3 p-2 rounded bg-slate-700 text-white" 
-          placeholder="Email" 
-          onChange={(e) => setEmail(e.target.value)}
-        />
-        <input 
-          type="password"
-          className="block w-full mb-5 p-2 rounded bg-slate-700 text-white" 
-          placeholder="Password" 
-          onChange={(e) => setPass(e.target.value)}
-        />
-        <button className="w-full bg-blue-600 text-white py-2 rounded">Login</button>
-      </form>
-    </div>
-  );
-};
-
-// --- Main App Component ---
 const App = () => {
   const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    // Restore session from local storage
+    const token = localStorage.getItem('token');
+    const role = localStorage.getItem('role');
+    const email = localStorage.getItem('email');
+
+    if (token && role) {
+      setUser({ role, email });
+    }
+    setLoading(false);
+  }, []);
+
+  const handleLogout = () => {
+    localStorage.clear();
+    setUser(null);
+  };
+
+  if (loading) return null;
 
   if (!user) {
-    return <Login onLogin={setUser} />;
+    return <Login onLoginSuccess={(userData) => setUser(userData)} />;
   }
 
   return (
-    <div className="flex h-screen bg-slate-900 text-white">
-      <Sidebar role={user.role} />
-      <main className="flex-1 p-10">
-        {user.role === 'patient' && <PatientView user={user} />}
-        {user.role === 'doctor' && <DoctorView user={user} />}
-        {user.role === 'admin' && <AdminView user={user} />}
+    <div className="min-h-screen bg-slate-50 font-sans">
+      {/* Global Navigation */}
+      <nav className="bg-white border-b border-slate-200 px-8 py-4 flex justify-between items-center sticky top-0 z-10 shadow-sm">
+        <div className="flex items-center gap-2">
+          <div className="bg-blue-600 p-1.5 rounded-lg shadow-blue-200 shadow-lg">
+            <Activity className="text-white" size={20} />
+          </div>
+          <span className="font-black text-xl tracking-tight text-slate-800">HealthHub</span>
+        </div>
+
+        <div className="flex items-center gap-6">
+          <div className="text-right hidden sm:block border-r pr-6 border-slate-200">
+            <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest leading-none mb-1">Signed in as</p>
+            <p className="font-bold text-slate-700 text-sm">{user.email}</p>
+          </div>
+          <button 
+            onClick={handleLogout}
+            className="flex items-center gap-2 bg-slate-100 hover:bg-rose-50 hover:text-rose-600 px-5 py-2.5 rounded-xl font-bold text-xs transition-all uppercase tracking-widest"
+          >
+            <LogOut size={14} /> Logout
+          </button>
+        </div>
+      </nav>
+
+      {/* Content Area */}
+      <main className="animate-in fade-in slide-in-from-bottom-2 duration-700">
+        {user.role === 'patient' && <PatientDashboard />}
+        {user.role === 'doctor' && <WorkerDashboard />}
+        {user.role === 'admin' && <AdminDashboard />}
       </main>
-      <NotificationSystem />
     </div>
   );
 };
 
-// CRITICAL: This is the line that fixes your "Uncaught SyntaxError"
 export default App;

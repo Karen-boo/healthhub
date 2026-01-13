@@ -1,48 +1,50 @@
-from sqlalchemy import Column, String, DateTime, Enum, ForeignKey, Boolean, Text
-from sqlalchemy.ext.declarative import declarative_base
-from sqlalchemy.sql import func
-import uuid
+from sqlalchemy import Column, Integer, String, ForeignKey, DateTime, Boolean, Text
+from sqlalchemy.orm import relationship
+from database import Base
+import datetime
 
-Base = declarative_base()
-
+# 1. USER TABLE FIRST (Parent)
 class User(Base):
     __tablename__ = "users"
-    user_id = Column(String(50), primary_key=True, default=lambda: str(uuid.uuid4()))
-    email = Column(String(100), unique=True, nullable=False)
-    password_hash = Column(String(255), nullable=False)
-    role = Column(Enum("patient", "healthcare_worker", "admin"), nullable=False)
-    is_verified = Column(Boolean, default=False)
-    created_at = Column(DateTime, server_default=func.now())
-    last_login = Column(DateTime, onupdate=func.now())
+    id = Column(Integer, primary_key=True, index=True)
+    email = Column(String(100), unique=True, index=True)
+    role = Column(String(20)) 
+    password_hash = Column(String(255))
+    
+    patient_profile = relationship("PatientProfile", back_populates="user", uselist=False)
+    audit_logs = relationship("AuditLog", back_populates="user")
 
+# 2. PATIENT PROFILE (References User)
+class PatientProfile(Base):
+    __tablename__ = "patients"
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id")) # Ensure this is 'users.id'
+    national_id = Column(String(20), unique=True, index=True)
+    full_name = Column(String(100))
+    clinical_records = Column(Text) 
+    
+    user = relationship("User", back_populates="patient_profile")
+    consents = relationship("Consent", back_populates="patient")
+
+# 3. CONSENT (References Patient and User)
 class Consent(Base):
     __tablename__ = "consents"
-    consent_id = Column(String(50), primary_key=True, default=lambda: str(uuid.uuid4()))
-    patient_id = Column(String(50), nullable=False) # PAT-XXXX from Registry
-    facility_id = Column(String(50), nullable=False)
-    consent_type = Column(Enum("view", "edit", "share"), nullable=False)
-    granted_at = Column(DateTime, server_default=func.now())
-    expires_at = Column(DateTime, nullable=True)
-    revoked_at = Column(DateTime, nullable=True)
-    granted_by = Column(String(50), ForeignKey("users.user_id"))
-    purpose = Column(String(255))
-    status = Column(String(20), default="active") # active, expired, revoked
+    id = Column(Integer, primary_key=True, index=True)
+    patient_id = Column(Integer, ForeignKey("patients.id"))
+    staff_id = Column(Integer, ForeignKey("users.id"))
+    access_type = Column(String(20)) 
+    is_active = Column(Boolean, default=True)
+    created_at = Column(DateTime, default=datetime.datetime.utcnow)
 
-class AccessLog(Base):
-    __tablename__ = "access_logs"
-    log_id = Column(String(50), primary_key=True, default=lambda: str(uuid.uuid4()))
-    patient_id = Column(String(50))
-    accessed_by = Column(String(50)) # worker_id
-    facility_id = Column(String(50))
-    action = Column(String(20)) # view, edit, share
-    result = Column(Enum("allowed", "denied"))
-    reason = Column(String(255), nullable=True)
-    timestamp = Column(DateTime, server_default=func.now())
-    ip_address = Column(String(45))
+    patient = relationship("PatientProfile", back_populates="consents")
 
-class HealthcareFacility(Base):
-    __tablename__ = "facilities"
-    facility_id = Column(String(50), primary_key=True) # e.g., FAC-001
-    name = Column(String(100), nullable=False)
-    facility_type = Column(String(50)) # hospital, clinic, pharmacy
-    location = Column(String(100))
+# 4. AUDIT LOG (References User)
+class AuditLog(Base):
+    __tablename__ = "audit_logs"
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"))
+    action = Column(String(255))
+    resource_accessed = Column(String(100))
+    timestamp = Column(DateTime, default=datetime.datetime.utcnow)
+
+    user = relationship("User", back_populates="audit_logs")

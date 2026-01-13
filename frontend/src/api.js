@@ -1,9 +1,11 @@
 import axios from 'axios';
 
+// Create an instance with your backend URL
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:8000',
+  baseURL: 'http://localhost:8000',
 });
 
+// Interceptor to add the "Bearer" token to every request automatically
 api.interceptors.request.use((config) => {
   const token = localStorage.getItem('token');
   if (token) {

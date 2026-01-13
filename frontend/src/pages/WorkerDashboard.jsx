@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Search, Lock, UserCheck } from 'lucide-react';
-import api from '../services/api';
+import api from '../api';
 
 export default function WorkerDashboard() {
   const [id, setId] = useState('');
